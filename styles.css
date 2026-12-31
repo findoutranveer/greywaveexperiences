@@ -248,7 +248,7 @@ html:not(.js) .sig-body{opacity:1}
 @media(max-width:860px){.founder{grid-template-columns:minmax(0,1fr)}.founder.long .f-portrait{position:static}.f-portrait{padding:0 14%}.f-stats{grid-template-columns:repeat(2,auto)}}
 
 /* ---- partners ---- */
-.marquee{overflow:hidden;margin-block:clamp(10px,2vw,30px) clamp(50px,6vw,90px);transform:rotate(-1.6deg) scale(1.03);border-block:1px solid rgba(226,200,145,.3);padding-block:clamp(14px,2vw,28px)}
+.marquee{overflow:hidden;margin-block:clamp(10px,2vw,30px) clamp(50px,6vw,90px);border-block:1px solid rgba(226,200,145,.3);padding-block:clamp(14px,2vw,28px)}
 .marquee ul{display:flex;width:max-content;animation:slide 38s linear infinite}
 .marquee:hover ul{animation-play-state:paused}
 .marquee li{font:500 clamp(1.8rem,4.4vw,4.2rem)/1.2 var(--serif);white-space:nowrap;display:flex;align-items:center}
