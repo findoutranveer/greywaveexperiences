@@ -538,9 +538,9 @@
     var a = e.target.closest && e.target.closest("a[href]"); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank") return;
     var raw = a.getAttribute("href"); if (raw === "#") { e.preventDefault(); return; }
     if (raw[0] === "#") { var t = doc.getElementById(raw.slice(1)); if (t) { e.preventDefault(); t.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); } return; }
-    if (!/^[\w-]+\.html(#.*)?$/.test(raw)) return;
+    if (!/^\/([\w-]+)?(#.*)?$/.test(raw)) return;
     e.preventDefault(); if (menu.classList.contains("open")) setMenu(false);
-    if (raw.replace(/\.html.*/, "") === here && raw.indexOf("#") < 0) { scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (pageOf(new URL(raw, doc.baseURI)) === here && raw.indexOf("#") < 0) { scrollTo({ top: 0, behavior: "smooth" }); return; }
     visit(raw, true);
   });
   addEventListener("popstate", function () { if (pageOf(location) !== here) visit(location.href, false); });
