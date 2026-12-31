@@ -516,13 +516,19 @@
   var here = doc.body.dataset.page || pageOf(location), busy = false;
   function mark() { $$(".nav-links a,.mm-links a").forEach(function (a) { var on = pageOf(new URL(a.getAttribute("href"), doc.baseURI)) === here; a.classList.toggle("active", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }); }
   function jump(hash) { lastY = 1e9; var t = hash && doc.getElementById(hash.slice(1)); if (t) scrollTo({ top: t.getBoundingClientRect().top + scrollY - 70, behavior: "instant" }); else scrollTo({ top: 0, behavior: "instant" }); }
+  /* Cloudflare hides email addresses in the page source and only restores them on a full load, so restore them here too */
+  function mails(box) {
+    var read = function (h) { var k = parseInt(h.substr(0, 2), 16), s = ""; for (var i = 2; i < h.length; i += 2) s += "%" + ("0" + (parseInt(h.substr(i, 2), 16) ^ k).toString(16)).slice(-2); return decodeURIComponent(s); };
+    $$("[data-cfemail]", box).forEach(function (e) { try { e.replaceWith(doc.createTextNode(read(e.dataset.cfemail))); } catch (x) { } });
+    $$("a[href*='/cdn-cgi/l/email-protection#']", box).forEach(function (e) { try { e.setAttribute("href", "mailto:" + read(e.getAttribute("href").split("#")[1])); } catch (x) { } });
+  }
   function visit(href, push) {
     if (busy) return; busy = true;
     var u = new URL(href, doc.baseURI), get = fetch(u.href.split("#")[0]).then(function (r) { if (!r.ok) throw 0; return r.text(); });
     get.catch(function () { });
     gateTo(false, 520, function () {
       get.then(function (html) {
-        var d = new DOMParser().parseFromString(html, "text/html"), m = d.getElementById("main"); if (!m) throw 0;
+        var d = new DOMParser().parseFromString(html, "text/html"), m = d.getElementById("main"); if (!m) throw 0; mails(m);
         stop(); $("#main").replaceWith(doc.importNode(m, true));
         doc.title = d.title; root.classList.remove("ready");
         if (push) try { history.pushState({ gw: 1 }, "", u.href); } catch (e) { }
