@@ -367,12 +367,26 @@
     cleanups.push(function () { dead = true; removeEventListener("resize", resize); gates.forEach(function (o) { if (o.v) { o.v.pause(); o.v.src = ""; o.v.remove(); } }); rnd.dispose(); rnd.forceContextLoss && rnd.forceContextLoss(); });
   }
 
-  /* ---- signature journeys: a 3D rack you can swipe, drag or key through ---- */
+  /* ---- signature journeys: a 3D rack you can swipe, drag or key through, endless both ways ---- */
   function rack(main) {
     $$(".rack", main).forEach(function (box) {
-      var row = $(".rack-row", box), cards = $$(".sig-card", row), inn = cards.map(function (c) { return $(".sig-in", c); });
-      var active = -1;
-      function go(k, how) { k = clamp(k, 0, cards.length - 1); var c = cards[k]; row.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - row.clientWidth / 2, behavior: how || "smooth" }); }
+      var row = $(".rack-row", box), real = $$(".sig-card", row), n = real.length, MID = 2, SETS = 5;
+      /* five sets of the same cards; whenever the row rests, it slips back to the middle set unseen */
+      for (var s = 0; s < SETS; s++) if (s !== MID) real.forEach(function (c) {
+        var d = c.cloneNode(true); d.setAttribute("aria-hidden", "true"); $$("img", d).forEach(function (i) { i.alt = ""; i.decoding = "sync"; });
+        s < MID ? row.insertBefore(d, real[0]) : row.appendChild(d);
+      });
+      var cards = $$(".sig-card", row), inn = cards.map(function (c) { return $(".sig-in", c); });
+      var active = -1, touching = false, still = 0;
+      watch([row], function (e, io) { if (!e.isIntersecting) return; io.disconnect(); $$("img", row).forEach(function (i) { i.loading = "eager"; }); });
+      function wrap() {
+        var by = MID - Math.floor(active / n); if (active < 0 || !by) return 0;
+        var set = cards[n].getBoundingClientRect().left - cards[0].getBoundingClientRect().left;
+        row.scrollTo({ left: row.scrollLeft + by * set, behavior: "instant" }); active += by * n; return by * n;
+      }
+      row.addEventListener("touchstart", function () { touching = true; if (active < n || active >= n * (SETS - 1)) wrap(); }, { passive: true });
+      ["touchend", "touchcancel"].forEach(function (t) { row.addEventListener(t, function (e) { touching = e.touches.length > 0; still = 0; }, { passive: true }); });
+      function go(k, how) { if (active >= 0 && (k < n || k >= n * (SETS - 1))) k += wrap(); k = clamp(k, 0, cards.length - 1); var c = cards[k]; row.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - row.clientWidth / 2, behavior: how || "smooth" }); }
       $(".rack-prev", box).addEventListener("click", function () { go(active - 1); });
       $(".rack-next", box).addEventListener("click", function () { go(active + 1); });
       row.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1); } });
@@ -388,32 +402,39 @@
       var startK = 0; row.addEventListener("pointerdown", function () { startK = active; });
       addEventListener("pointerup", function (e) { if (row.isConnected) up(e); });
       row.addEventListener("dragstart", function (e) { e.preventDefault(); });
-      go(innerWidth > 860 ? 2 : 0, "instant");
+      go(n * MID + (innerWidth > 860 ? 2 : 0), "instant");
       var lastL = -1, lastW = 0;
-      ticks.push(function () {
-        if (row.scrollLeft === lastL && row.clientWidth === lastW) return; lastL = row.scrollLeft; lastW = row.clientWidth;
+      ticks.push(function (dt) {
+        if (lastW && row.clientWidth !== lastW && active >= 0) go(active, "instant");
+        if (row.scrollLeft === lastL && row.clientWidth === lastW) {
+          still += dt; if (still < .16 || touching || sx !== null || row.classList.contains("drag") || !wrap()) return;
+        }
+        still = 0; lastL = row.scrollLeft; lastW = row.clientWidth;
         var mid = lastL + lastW / 2, best = 0, bd = 1e9;
         cards.forEach(function (c, k) {
           var d = (c.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth, a = Math.abs(d);
           if (a < bd) { bd = a; best = k; }
           if (reduce) return;
+          inn[k].style.willChange = a < 4 ? "" : "auto";
           var q = clamp(d, -2.6, 2.6), aq = Math.abs(q), turn = clamp(q, -1, 1);
           inn[k].style.transform = "perspective(1200px) translate3d(" + (-q * 34) + "px,0," + (-Math.min(aq, 1.6) * 130) + "px) rotateY(" + (-turn * 34) + "deg)";
           inn[k].style.setProperty("--shift", (q * -26).toFixed(1) + "px");
           c.style.zIndex = 20 - Math.round(aq * 4);
         });
-        if (best !== active) { active = best; cards.forEach(function (c, k) { c.classList.toggle("on", k === best); }); }
+        if (best !== active) { active = best; cards.forEach(function (c, k) { c.classList.toggle("on", k % n === best % n); }); }
       });
       /* photo cross-fade on the card in front */
       var timer = setInterval(function () {
         if (!row.isConnected) return clearInterval(timer);
         var c = cards[active], list = c && c.dataset.slides ? c.dataset.slides.split(",") : null;
         var r = row.getBoundingClientRect(); if (!list || reduce || r.top > innerHeight || r.bottom < 0 || doc.hidden) return;
-        var n = (+(c.dataset.n || 0) + 1) % list.length; c.dataset.n = n;
+        var at = active % n, nx = (+(real[at].dataset.n || 0) + 1) % list.length; real[at].dataset.n = nx;
         var im = new Image(); im.onload = function () {
-          var pic = $(".sig-pic", c), old = $$("img", pic); im.alt = ""; im.className = "fade"; pic.appendChild(im); void im.offsetWidth; im.classList.add("in");
-          setTimeout(function () { old.forEach(function (o) { o.remove(); }); }, 1300);
-        }; im.src = list[n];
+          cards.forEach(function (d, k) {      /* every copy of the card shows the same photo */
+            if (k % n !== at) return; var pic = $(".sig-pic", d), old = $$("img", pic), ph = im.cloneNode(); ph.alt = ""; ph.decoding = "sync"; ph.className = "fade"; pic.appendChild(ph); void ph.offsetWidth; ph.classList.add("in");
+            setTimeout(function () { old.forEach(function (o) { o.remove(); }); }, 1300);
+          });
+        }; im.src = list[nx];
       }, 3000);
     });
   }
