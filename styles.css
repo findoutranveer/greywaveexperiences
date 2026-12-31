@@ -357,13 +357,13 @@ html:not(.js) .sig-body{opacity:1}
 
 /* ---- footer ---- */
 .site-footer{background:var(--void);color:var(--on-dark);padding:clamp(64px,8vw,110px) 0 96px;position:relative;border-top:1px solid rgba(226,200,145,.22)}
-.footer-top{display:grid;grid-template-columns:1.7fr 1fr 1fr 1.3fr;gap:48px clamp(30px,4vw,60px)}
+.footer-top{display:grid;grid-template-columns:1.7fr 1fr 1fr minmax(max-content,1.3fr);gap:48px clamp(30px,4vw,60px)}
 .fb-logo{width:210px;height:auto;margin-bottom:24px}
 .footer-brand p{color:rgba(244,236,223,.76);font-size:15.5px;max-width:36ch}.locs{color:var(--gold-soft);font-size:15px}
 .fcol h4{font:500 1.2rem var(--serif);color:var(--gold-soft);margin:0 0 12px}
 .fcol a{display:inline-block;font-size:15.5px;padding:7px 0;color:rgba(244,236,223,.84);transition:color .3s,translate .4s var(--ease);overflow-wrap:anywhere}.fcol a:hover{color:var(--gold-soft);translate:4px 0}
 .footer-bottom{margin-top:56px;padding-top:24px;border-top:1px solid rgba(226,200,145,.2);font-size:14.5px;color:rgba(244,236,223,.66)}
-@media(max-width:1000px){.footer-top{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-brand{grid-column:1/-1}}
+@media(max-width:1000px){.footer-top{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-brand,.fcol:last-child{grid-column:1/-1}}
 @media(max-width:480px){.fcol:last-child{grid-column:1/-1}}
 .wa-float{position:fixed;right:20px;bottom:20px;z-index:850;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 20px 0 17px;border-radius:99px;background:var(--void);color:var(--on-dark);border:1px solid var(--gold);font-size:15px;font-weight:600;transition:background .4s,color .4s}
 .js .wa-float{opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .5s,transform .6s var(--ease),background .4s,color .4s}.js.moved .wa-float,.js .wa-float:focus-visible{opacity:1;transform:none;pointer-events:auto}
