@@ -256,12 +256,18 @@
     var dust = new T.Points(dg, new T.PointsMaterial({ color: 0xffdca4, size: .035, transparent: true, opacity: .75, depthWrite: false }));
     scene.add(dust);
 
-    var dead = false, size = {}, ratio = 1;
+    var dead = false, size = {}, ratio = 1, walked = 0;   /* walked: 0..1, how far through the six rooms we are */
+    function track() { return Math.max(1, sec.offsetHeight - stage.clientHeight); }
     function resize() {
-      var w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-      size = { w: w, h: h, wide: w > 860 };
-      ratio = Math.min(devicePixelRatio || 1, 1.6); rnd.setPixelRatio(ratio); rnd.setSize(w, h, false);
+      var w = stage.clientWidth, h = stage.clientHeight, px = devicePixelRatio || 1; if (!w || !h) return;
+      if (size.w === w && size.h === h && size.px === px) return;
+      var first = !size.w; size = { w: w, h: h, px: px, wide: w > 860 };
+      ratio = Math.min(px, 1.6); rnd.setPixelRatio(ratio); rnd.setSize(w, h, false);
       cam.aspect = w / h; cam.updateProjectionMatrix();
+      if (first) return;
+      /* zooming or resizing changes the page height: stay in the same room, and redraw at once so nothing blinks */
+      if (walked > 0 && walked < 1) scrollTo({ top: sec.getBoundingClientRect().top + scrollY + track() * walked, behavior: "instant" });
+      rnd.render(scene, cam);
     }
     resize(); addEventListener("resize", resize);
 
@@ -279,7 +285,8 @@
       if (o.film) return; o.film = 1;
       blobURL(o.name + ".mp4").then(function (u) {
         if (dead) return;
-        var v = doc.createElement("video"); v.muted = v.loop = v.playsInline = true; v.setAttribute("playsinline", ""); v.src = u; o.v = v;
+        var v = doc.createElement("video"); v.muted = v.defaultMuted = v.loop = v.playsInline = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = u; o.v = v;
+        v.className = "walk-film"; v.setAttribute("aria-hidden", "true"); v.tabIndex = -1; stage.appendChild(v);   /* some browsers only play films that are on the page */
         v.addEventListener("playing", function () {
           if (dead || o.on) return; o.on = 1;
           o.u.b.value = new T.VideoTexture(v);
@@ -298,16 +305,24 @@
     }
     dots.forEach(function (b, k) {
       b.addEventListener("click", function () {
-        var top = sec.getBoundingClientRect().top + scrollY, len = sec.offsetHeight - innerHeight;
+        var top = sec.getBoundingClientRect().top + scrollY, len = track();
         scrollTo({ top: top + len * (k + .3) / N, behavior: "smooth" });
       });
     });
+    function roll(o, now) {                   /* keep asking until the browser lets the film run */
+      if (!o.v.paused || o.asking || now < (o.retry || 0)) return;
+      o.asking = 1; o.retry = now + 400;
+      var pr = o.v.play(), end = function () { o.asking = 0; };
+      if (pr && pr.then) pr.then(end, end); else end();
+    }
     function tick(dt, now) {
       if (!cv.isConnected) return;
+      if (stage.clientWidth !== size.w || stage.clientHeight !== size.h || (devicePixelRatio || 1) !== size.px) resize();
       var r = sec.getBoundingClientRect();
       var seen = r.top < innerHeight && r.bottom > 0;
       if (!seen) { gates.forEach(function (o) { if (o.v && !o.v.paused) o.v.pause(); }); return; }
-      var want = clamp(-r.top / (r.height - innerHeight), 0, .9999) * N;
+      walked = clamp(-r.top / track(), 0, 1);
+      var want = Math.min(walked, .9999) * N;
       if (cur < 0) cur = want; var gap = want - cur, cap = Math.max(.5, Math.abs(gap) * .7) * dt;   /* a hard flick of the wheel still walks, never teleports */
       cur += clamp(gap * Math.min(1, dt * 4.5), -cap, cap);
       var z = place(cur), front = 0;
@@ -329,13 +344,13 @@
         /* the picture melts away while its doorway is still in view, so the next room is already there to walk into */
         o.u.fade.value = k === N - 1 ? 1 : smooth(3, near() - 1.6, dk);
         o.pic.visible = o.u.fade.value > .002;
-        /* films have cuts in them: hold the frame while walking, play while standing at the gate */
-        var play = k === front && d < near() + 2.2 && d > near() - 1.5;
+        /* the film of the room we are in plays the whole time its picture can be seen, wherever we stand */
+        var play = k === front && o.pic.visible;
         if (k !== front && o.v && o.v.currentTime) { o.v.pause(); o.v.currentTime = 0; o.u.film.value = 0; }
         if (o.hasStill) o.u.still.value = Math.min(1, o.u.still.value + dt * 2);
         if (o.on && (play || o.u.film.value > 0) && k === front) o.u.film.value = Math.min(1, o.u.film.value + dt * 1.6);
         if (k === front || k === front + 1) film(o);
-        if (o.v) { if (play && o.v.paused) { var pr = o.v.play(); pr && pr.catch(function () { }); } else if (!play && !o.v.paused) o.v.pause(); }
+        if (o.v) { if (play) roll(o, now); else if (!o.v.paused) o.v.pause(); }
       });
       var vis = d < near() + 3.4 && d > near() - 3 ? front : -1;
       if (vis !== shown) { shown = vis; caps.forEach(function (c, k) { c.classList.toggle("on", k === vis); }); }
@@ -349,7 +364,7 @@
     rnd.render(scene, cam); cam.far = 90; cam.updateProjectionMatrix();
     ticks.push(tick);
     cv.classList.add("ready");
-    cleanups.push(function () { dead = true; removeEventListener("resize", resize); gates.forEach(function (o) { if (o.v) { o.v.pause(); o.v.src = ""; } }); rnd.dispose(); rnd.forceContextLoss && rnd.forceContextLoss(); });
+    cleanups.push(function () { dead = true; removeEventListener("resize", resize); gates.forEach(function (o) { if (o.v) { o.v.pause(); o.v.src = ""; o.v.remove(); } }); rnd.dispose(); rnd.forceContextLoss && rnd.forceContextLoss(); });
   }
 
   /* ---- signature journeys: a 3D rack you can swipe, drag or key through ---- */
@@ -435,11 +450,17 @@
 
   function videos(main) {
     var v = $$("video[data-play]", main); if (!v.length) return;
+    var live = [];
+    function kick() { if (reduce || doc.hidden) return; live.forEach(function (el) { if (!el.paused) return; var p = el.play(); p && p.catch(function () { }); }); }
     watch(v, function (e) {
-      var el = e.target;
-      if (e.isIntersecting) { if (getComputedStyle(el).display === "none") return; if (!el.src) el.src = el.dataset.play; if (!reduce) { var p = el.play(); p && p.catch(function () { }); } }
-      else if (!el.paused) el.pause();
+      var el = e.target, at = live.indexOf(el);
+      if (e.isIntersecting) { if (at < 0) live.push(el); el.muted = true; if (!el.src) el.src = el.dataset.play; kick(); }
+      else { if (at >= 0) live.splice(at, 1); if (!el.paused) el.pause(); }
     }, { rootMargin: "15% 0px" });
+    /* a film that was refused or paused by the browser starts again at the next chance */
+    var again = [[window, "resize"], [window, "pageshow"], [window, "pointerdown"], [doc, "visibilitychange"]];
+    again.forEach(function (a) { a[0].addEventListener(a[1], kick); });
+    cleanups.push(function () { again.forEach(function (a) { a[0].removeEventListener(a[1], kick); }); });
   }
 
   function forms(main) {
