@@ -73,6 +73,11 @@ a:hover>.arw,button:hover>.arw{transform:translateX(6px)}
 .nav-wa{padding:12px 0}
 .nav-cta{padding:10px 20px;border:1px solid currentColor;border-radius:99px;transition:background .4s,color .4s,border-color .4s}
 .nav-cta:hover{background:var(--gold);border-color:var(--gold);color:var(--void)}
+/* at the very top the header button waits, so it never doubles the one in the opening section */
+.js .nav-cta{transition:background .4s,color .4s,border-color .4s,opacity .45s,transform .6s var(--ease),visibility .45s}
+.js .nav-wa{transition:transform .6s var(--ease)}
+.js:not(.scrolled) .nav-cta{opacity:0;visibility:hidden;transform:translateY(-10px)}
+.js:not(.scrolled) .nav-wa{transform:translateX(176px)}
 .burger{display:none;width:48px;height:48px;margin-right:-10px;padding:0;place-content:center;gap:7px}
 .burger span{display:block;width:28px;height:1.5px;background:currentColor}
 .burger span:nth-child(2){width:18px}.burger span:nth-child(3){display:none}
@@ -117,7 +122,8 @@ html:not(.js) #gate{display:none}
 .hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,15,10,.5),rgba(20,15,10,.05) 32%,rgba(20,15,10,.72))}
 .hero-portal{position:absolute;inset:0;width:100%;height:100%}
 .hero-copy{position:absolute;inset:auto 0 0;padding:0 var(--gutter) clamp(36px,6.5vh,76px);color:var(--on-dark);transform-origin:50% 100%}
-.hero-copy h1{font-size:clamp(2.9rem,min(8.7vw,15.5vh),9rem);line-height:.95;max-width:11ch}
+.hero-copy .eyebrow{color:var(--on-dark);text-shadow:0 0 4px rgba(20,15,10,.7),0 1px 16px rgba(20,15,10,.9)}
+.hero-copy h1{font-size:clamp(2.9rem,min(8.4vw,14.5vh),8.6rem);line-height:1.12;max-width:11ch}
 .hero-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px 60px;align-items:end;margin-top:clamp(24px,4.6vh,48px)}
 .hero-sub{font-size:clamp(1rem,1.25vw,1.2rem);max-width:44ch;margin:0;color:rgba(244,236,223,.94)}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px}

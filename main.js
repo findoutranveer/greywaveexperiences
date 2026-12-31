@@ -516,7 +516,7 @@
   var nav = $("#nav"), menu = $("#mobileMenu"), burger = $("#burger"), lastY = 0;
   function onScroll() {
     var y = scrollY, h = $(".hero"), edge = h && !reduce ? innerHeight * .55 : 40;
-    nav.classList.toggle("solid", y > edge); root.classList.toggle("moved", y > edge);
+    nav.classList.toggle("solid", y > edge); root.classList.toggle("moved", y > edge); root.classList.toggle("scrolled", y > 16);
     nav.classList.toggle("away", y > edge + 200 && y > lastY + 2 ? true : y < lastY - 2 || y < edge + 200 ? false : nav.classList.contains("away"));
     lastY = y;
   }
