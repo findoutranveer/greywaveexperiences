@@ -238,6 +238,9 @@ html:not(.js) .sig-body{opacity:1}
 
 /* ---- founder ---- */
 .founder{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(40px,8vw,140px);align-items:center}
+.f-portrait .win{aspect-ratio:4/5}
+.f-portrait .win::before{content:none}
+.f-portrait .win .pane{-webkit-mask:none;mask:none;border-radius:3px}
 .founder.long{align-items:start}.founder.long .f-portrait{position:sticky;top:110px}
 .f-portrait{padding:0 8%}
 .f-name{font:500 clamp(2.1rem,4.2vw,3.9rem)/1.06 var(--serif);letter-spacing:-.012em;text-wrap:balance}
